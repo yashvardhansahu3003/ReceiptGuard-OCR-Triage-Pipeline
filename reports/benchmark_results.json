@@ -1,0 +1,67 @@
+{
+  "dataset_size": 640,
+  "ocr_backend": "rapidocr",
+  "raw_baseline": {
+    "vendor_cer": 0.2613,
+    "date_cer": 0.2162,
+    "total_cer": 0.622,
+    "mean_field_cer": 0.3665,
+    "vendor_em": 0.4125,
+    "date_em": 0.7781,
+    "total_em": 0.1938,
+    "all_fields_em": 0.1234
+  },
+  "opencv_pipeline": {
+    "vendor_cer": 0.1846,
+    "date_cer": 0.2133,
+    "total_cer": 0.1809,
+    "mean_field_cer": 0.1929,
+    "vendor_em": 0.4328,
+    "date_em": 0.7719,
+    "total_em": 0.7781,
+    "all_fields_em": 0.3937
+  },
+  "cer_relative_reduction_pct": 47.36,
+  "cpu_timing_ms": {
+    "raw_avg_ms_per_image": 1100.97,
+    "pipeline_avg_ms_per_image": 1330.66,
+    "pipeline_p95_ms_per_image": 1682.72,
+    "preprocess_avg_ms": 114.19,
+    "ocr_avg_ms": 1216.04,
+    "total_benchmark_wall_sec": 399.44
+  },
+  "profile_breakdown": {
+    "heavy": {
+      "count": 155,
+      "raw_mean_field_cer": 0.4329,
+      "pipeline_mean_field_cer": 0.2053,
+      "cer_reduction_pct": 52.57,
+      "raw_all_fields_em": 0.0,
+      "pipeline_all_fields_em": 0.2452
+    },
+    "mild": {
+      "count": 120,
+      "raw_mean_field_cer": 0.073,
+      "pipeline_mean_field_cer": 0.0199,
+      "cer_reduction_pct": 72.67,
+      "raw_all_fields_em": 0.5667,
+      "pipeline_all_fields_em": 0.55
+    },
+    "moderate": {
+      "count": 287,
+      "raw_mean_field_cer": 0.2835,
+      "pipeline_mean_field_cer": 0.0437,
+      "cer_reduction_pct": 84.59,
+      "raw_all_fields_em": 0.0383,
+      "pipeline_all_fields_em": 0.5157
+    },
+    "severe": {
+      "count": 78,
+      "raw_mean_field_cer": 0.9915,
+      "pipeline_mean_field_cer": 0.9837,
+      "cer_reduction_pct": 0.79,
+      "raw_all_fields_em": 0.0,
+      "pipeline_all_fields_em": 0.0
+    }
+  }
+}

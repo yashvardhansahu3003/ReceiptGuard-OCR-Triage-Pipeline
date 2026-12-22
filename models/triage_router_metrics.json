@@ -1,0 +1,67 @@
+{
+  "total_samples": 640,
+  "train_samples": 512,
+  "test_samples": 128,
+  "clean_positive_rate": 0.3937,
+  "selected_model": "hist_gradient_boosting",
+  "cv_comparison": {
+    "logistic_regression": {
+      "cv_roc_auc_mean": 0.8384,
+      "cv_roc_auc_std": 0.0138
+    },
+    "random_forest": {
+      "cv_roc_auc_mean": 0.8943,
+      "cv_roc_auc_std": 0.0206
+    },
+    "hist_gradient_boosting": {
+      "cv_roc_auc_mean": 0.914,
+      "cv_roc_auc_std": 0.011
+    }
+  },
+  "test_metrics": {
+    "roc_auc": 0.9579,
+    "pr_auc": 0.9075,
+    "accuracy": 0.8828,
+    "precision": 0.8723,
+    "recall": 0.82,
+    "f1": 0.8454,
+    "brier_score": 0.0781,
+    "confusion_matrix": [
+      [
+        72,
+        6
+      ],
+      [
+        9,
+        41
+      ]
+    ]
+  },
+  "triage_operating_point": {
+    "auto_approve_threshold": 0.8,
+    "auto_approve_rate": 0.2578,
+    "auto_approve_precision": 0.9091,
+    "error_flag_recall": 0.9615
+  },
+  "top_features": {
+    "vendor_alpha_ratio": 0.112,
+    "has_valid_date": 0.0553,
+    "vendor_len": 0.0527,
+    "mean_ocr_conf": 0.0484,
+    "relative_arithmetic_error": 0.0295,
+    "contrast_ratio": 0.0033,
+    "ocr_line_count": 0.0025,
+    "blur_laplacian_var_log": 0.002,
+    "abs_skew_angle_deg": 0.0016,
+    "noise_estimate": 0.0011,
+    "has_vendor": 0.0,
+    "has_total": 0.0,
+    "line_item_count": 0.0,
+    "arithmetic_consistent": 0.0,
+    "total_candidate_ambiguity": 0.0,
+    "std_ocr_conf": -0.0011,
+    "low_conf_line_ratio": -0.0013,
+    "foreground_density": -0.0022,
+    "min_ocr_conf": -0.0026
+  }
+}

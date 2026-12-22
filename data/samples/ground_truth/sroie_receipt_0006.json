@@ -1,0 +1,43 @@
+{
+  "vendor": "MYNEWS RETAIL SDN BHD",
+  "date": "2026-03-22",
+  "receipt_id": "INV-2026-66853",
+  "currency": "MYR",
+  "subtotal": 32.18,
+  "tax": 1.93,
+  "total": 34.11,
+  "line_items": [
+    {
+      "description": "ROASTED PEANUTS 150G",
+      "quantity": 1.0,
+      "unit_price": 4.45,
+      "amount": 4.45
+    },
+    {
+      "description": "ESPRESSO DOUBLE SHOT",
+      "quantity": 1.0,
+      "unit_price": 10.68,
+      "amount": 10.68
+    },
+    {
+      "description": "LED BULB 9W DAYLIGHT",
+      "quantity": 1.0,
+      "unit_price": 11.09,
+      "amount": 11.09
+    },
+    {
+      "description": "GREEN TEA BOTTLE 500ML",
+      "quantity": 2.0,
+      "unit_price": 2.98,
+      "amount": 5.96
+    }
+  ],
+  "degradation": {
+    "profile": "moderate",
+    "applied_skew_deg": 4.53,
+    "shadow_strength": 0.321,
+    "noise_sigma": 9.62,
+    "jpeg_quality": 63
+  },
+  "image_file": "sroie_receipt_0006.jpg"
+}

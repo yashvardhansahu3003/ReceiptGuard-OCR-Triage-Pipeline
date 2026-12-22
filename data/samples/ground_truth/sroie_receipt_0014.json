@@ -1,0 +1,37 @@
+{
+  "vendor": "WATSONS PERSONAL CARE STORES SDN BHD",
+  "date": "2026-03-15",
+  "receipt_id": "INV-2026-67030",
+  "currency": "MYR",
+  "subtotal": 19.24,
+  "tax": null,
+  "total": 19.24,
+  "line_items": [
+    {
+      "description": "CHICKEN SANDWICH",
+      "quantity": 1.0,
+      "unit_price": 7.13,
+      "amount": 7.13
+    },
+    {
+      "description": "MINERAL WATER 1.5L",
+      "quantity": 2.0,
+      "unit_price": 1.94,
+      "amount": 3.88
+    },
+    {
+      "description": "MICROFIBER CLOTH 2PK",
+      "quantity": 1.0,
+      "unit_price": 8.23,
+      "amount": 8.23
+    }
+  ],
+  "degradation": {
+    "profile": "mild",
+    "applied_skew_deg": 0.92,
+    "shadow_strength": 0.157,
+    "noise_sigma": 3.7,
+    "jpeg_quality": 83
+  },
+  "image_file": "sroie_receipt_0014.jpg"
+}

@@ -1,0 +1,55 @@
+{
+  "vendor": "TEXAS CHICKEN (M) SDN BHD",
+  "date": "2024-04-06",
+  "receipt_id": "INV-2025-21258",
+  "currency": "MYR",
+  "subtotal": 122.34,
+  "tax": 7.34,
+  "total": 129.68,
+  "line_items": [
+    {
+      "description": "USB-C BRAIDED CABLE 1M",
+      "quantity": 3.0,
+      "unit_price": 26.38,
+      "amount": 79.14
+    },
+    {
+      "description": "INSTANT NOODLES 5PK",
+      "quantity": 1.0,
+      "unit_price": 6.7,
+      "amount": 6.7
+    },
+    {
+      "description": "ROASTED PEANUTS 150G",
+      "quantity": 1.0,
+      "unit_price": 6.25,
+      "amount": 6.25
+    },
+    {
+      "description": "A4 NOTEBOOK 120PGS",
+      "quantity": 1.0,
+      "unit_price": 7.42,
+      "amount": 7.42
+    },
+    {
+      "description": "ORANGE JUICE 350ML",
+      "quantity": 2.0,
+      "unit_price": 4.91,
+      "amount": 9.82
+    },
+    {
+      "description": "CAFE LATTE REGULAR",
+      "quantity": 1.0,
+      "unit_price": 13.01,
+      "amount": 13.01
+    }
+  ],
+  "degradation": {
+    "profile": "moderate",
+    "applied_skew_deg": 10.4,
+    "shadow_strength": 0.315,
+    "noise_sigma": 13.6,
+    "jpeg_quality": 63
+  },
+  "image_file": "sroie_receipt_0000.jpg"
+}

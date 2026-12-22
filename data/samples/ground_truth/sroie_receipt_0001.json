@@ -1,0 +1,43 @@
+{
+  "vendor": "MR D.I.Y. (M) SDN BHD",
+  "date": "2024-11-06",
+  "receipt_id": "INV-2025-93117",
+  "currency": "MYR",
+  "subtotal": 29.69,
+  "tax": null,
+  "total": 29.69,
+  "line_items": [
+    {
+      "description": "TISSUE BOX 150 SHEETS",
+      "quantity": 1.0,
+      "unit_price": 4.62,
+      "amount": 4.62
+    },
+    {
+      "description": "MINERAL WATER 1.5L",
+      "quantity": 1.0,
+      "unit_price": 1.98,
+      "amount": 1.98
+    },
+    {
+      "description": "PARACETAMOL 500MG 10S",
+      "quantity": 2.0,
+      "unit_price": 7.99,
+      "amount": 15.98
+    },
+    {
+      "description": "ORANGE JUICE 350ML",
+      "quantity": 1.0,
+      "unit_price": 7.11,
+      "amount": 7.11
+    }
+  ],
+  "degradation": {
+    "profile": "heavy",
+    "applied_skew_deg": -9.16,
+    "shadow_strength": 0.59,
+    "noise_sigma": 23.95,
+    "jpeg_quality": 60
+  },
+  "image_file": "sroie_receipt_0001.jpg"
+}

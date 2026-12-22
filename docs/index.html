@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReceiptGuard OCR &amp; Triage Pipeline</title>
+  <style>
+    :root {
+      --bg: #0b111b;
+      --surface: #111a29;
+      --surface-2: #172336;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --teal: #14b8a6;
+      --teal-soft: rgba(20, 184, 166, 0.14);
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #132238 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); max-width: 720px; margin: 0; font-size: 15px; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--teal); color: #042f2e; border-color: var(--teal); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin: 24px 0 32px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin: 4px 0 2px; color: #f8fafc; }
+    .kpi-sub { font-size: 12px; color: var(--teal); }
+    .section { margin-bottom: 36px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h2 { margin: 0; font-size: 19px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+    .inspector {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .inspector { grid-template-columns: 1fr; }
+    }
+    .sample-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .sample-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 11px;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .sample-item:hover { background: var(--surface-2); }
+    .sample-item.active { background: var(--surface-2); border-color: var(--teal); }
+    .sample-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+    .sample-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-AUTO_APPROVE { background: var(--green-soft); color: var(--green); }
+    .pill-REVIEW_SUGGESTED { background: var(--amber-soft); color: var(--amber); }
+    .pill-HUMAN_REVIEW_REQUIRED { background: var(--red-soft); color: var(--red); }
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .image-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .image-pair { grid-template-columns: 1fr; }
+    }
+    .img-box {
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .img-box span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+    .img-box img { max-width: 100%; max-height: 410px; border-radius: 6px; object-fit: contain; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .meta-cell {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .meta-cell small { display: block; color: var(--muted); font-size: 11px; }
+    .meta-cell strong { font-size: 13.5px; }
+    .reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .reason-chip {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--amber-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    pre {
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 310px;
+      margin: 0;
+    }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .chart-card h3 { margin: 0 0 10px; font-size: 15px; color: #f1f5f9; }
+    .chart-card img { width: 100%; border-radius: 8px; background: #fff; }
+    .sim-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    input[type="range"] { width: 260px; accent-color: var(--teal); }
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">OpenCV &bull; RapidOCR / PaddleOCR ONNX &bull; Scikit-learn Triage</span>
+        <h1>ReceiptGuard OCR &amp; Triage Pipeline</h1>
+        <p class="subtitle">
+          Automated thermal receipt restoration, structured field extraction, calibrated confidence routing,
+          and Draft 2020-12 schema validation across 640 noisy SROIE-style scans.
+        </p>
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-primary" href="https://github.com/yashvardhansahu3003/ReceiptGuard-OCR-Triage-Pipeline" target="_blank" rel="noopener">GitHub Repository</a>
+        <a class="btn" href="#benchmarks">Benchmarks</a>
+        <a class="btn" href="#schema">JSON Schema</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Interactive Sample Receipt Inspector (12 Held-Out Profiles)</h2>
+        <div class="tabs" id="filter-tabs">
+          <button class="tab active" data-filter="ALL">All (12)</button>
+          <button class="tab" data-filter="AUTO_APPROVE">AUTO_APPROVE</button>
+          <button class="tab" data-filter="REVIEW_SUGGESTED">REVIEW_SUGGESTED</button>
+          <button class="tab" data-filter="HUMAN_REVIEW_REQUIRED">HUMAN_REVIEW_REQUIRED</button>
+        </div>
+      </div>
+      <div class="inspector">
+        <div class="sample-list" id="sample-list"></div>
+        <div class="detail-card" id="sample-detail"></div>
+      </div>
+    </section>
+
+    <section class="section" id="simulator">
+      <div class="section-head">
+        <h2>Confidence Threshold Triage Simulator</h2>
+      </div>
+      <div class="sim-box">
+        <div style="display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:space-between;">
+          <div>
+            <label for="thresh-slider" style="font-weight:600; font-size:14px;">
+              AUTO_APPROVE Threshold: <span id="thresh-val" style="color:var(--teal);">0.80</span>
+            </label>
+            <div style="margin-top:6px;">
+              <input id="thresh-slider" type="range" min="0.50" max="0.95" step="0.05" value="0.80">
+            </div>
+          </div>
+          <div id="sim-stats" style="display:flex; gap:18px; flex-wrap:wrap;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="benchmarks">
+      <div class="section-head">
+        <h2>Static Visual Benchmarks (640 Noisy SROIE-Style Scans)</h2>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>OpenCV Restoration Pipeline Stages (Before vs. After)</h3>
+          <img src="assets/pipeline_restoration_strip.png" alt="OpenCV restoration stages">
+        </div>
+        <div class="chart-card">
+          <h3>Field-Level CER Reduction &amp; Exact Match Accuracy (n=640)</h3>
+          <img src="assets/cer_benchmark.png" alt="CER benchmark chart">
+        </div>
+        <div class="chart-card">
+          <h3>Scikit-learn Triage Router Calibration &amp; Feature Importance</h3>
+          <img src="assets/router_performance.png" alt="Triage router performance chart">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="schema">
+      <div class="section-head">
+        <h2>Validated Output Contract (JSON Schema Draft 2020-12)</h2>
+      </div>
+      <pre id="schema-pre"></pre>
+    </section>
+
+    <footer>
+      <span>ReceiptGuard OCR &amp; Triage Pipeline &mdash; Built by Yashvardhan Sahu</span>
+      <span>Live at <a href="https://receiptguard.dihh.in">receiptguard.dihh.in</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const DATA = {"benchmark": {"dataset_size": 640, "ocr_backend": "rapidocr", "raw_baseline": {"vendor_cer": 0.2613, "date_cer": 0.2162, "total_cer": 0.622, "mean_field_cer": 0.3665, "vendor_em": 0.4125, "date_em": 0.7781, "total_em": 0.1938, "all_fields_em": 0.1234}, "opencv_pipeline": {"vendor_cer": 0.1846, "date_cer": 0.2133, "total_cer": 0.1809, "mean_field_cer": 0.1929, "vendor_em": 0.4328, "date_em": 0.7719, "total_em": 0.7781, "all_fields_em": 0.3937}, "cer_relative_reduction_pct": 47.36, "cpu_timing_ms": {"raw_avg_ms_per_image": 1100.97, "pipeline_avg_ms_per_image": 1330.66, "pipeline_p95_ms_per_image": 1682.72, "preprocess_avg_ms": 114.19, "ocr_avg_ms": 1216.04, "total_benchmark_wall_sec": 399.44}, "profile_breakdown": {"heavy": {"count": 155, "raw_mean_field_cer": 0.4329, "pipeline_mean_field_cer": 0.2053, "cer_reduction_pct": 52.57, "raw_all_fields_em": 0.0, "pipeline_all_fields_em": 0.2452}, "mild": {"count": 120, "raw_mean_field_cer": 0.073, "pipeline_mean_field_cer": 0.0199, "cer_reduction_pct": 72.67, "raw_all_fields_em": 0.5667, "pipeline_all_fields_em": 0.55}, "moderate": {"count": 287, "raw_mean_field_cer": 0.2835, "pipeline_mean_field_cer": 0.0437, "cer_reduction_pct": 84.59, "raw_all_fields_em": 0.0383, "pipeline_all_fields_em": 0.5157}, "severe": {"count": 78, "raw_mean_field_cer": 0.9915, "pipeline_mean_field_cer": 0.9837, "cer_reduction_pct": 0.79, "raw_all_fields_em": 0.0, "pipeline_all_fields_em": 0.0}}}, "router": {"total_samples": 640, "train_samples": 512, "test_samples": 128, "clean_positive_rate": 0.3937, "selected_model": "hist_gradient_boosting", "cv_comparison": {"logistic_regression": {"cv_roc_auc_mean": 0.8384, "cv_roc_auc_std": 0.0138}, "random_forest": {"cv_roc_auc_mean": 0.8943, "cv_roc_auc_std": 0.0206}, "hist_gradient_boosting": {"cv_roc_auc_mean": 0.914, "cv_roc_auc_std": 0.011}}, "test_metrics": {"roc_auc": 0.9579, "pr_auc": 0.9075, "accuracy": 0.8828, "precision": 0.8723, "recall": 0.82, "f1": 0.8454, "brier_score": 0.0781, "confusion_matrix": [[72, 6], [9, 41]]}, "triage_operating_point": {"auto_approve_threshold": 0.8, "auto_approve_rate": 0.2578, "auto_approve_precision": 0.9091, "error_flag_recall": 0.9615}, "top_features": {"vendor_alpha_ratio": 0.112, "has_valid_date": 0.0553, "vendor_len": 0.0527, "mean_ocr_conf": 0.0484, "relative_arithmetic_error": 0.0295, "contrast_ratio": 0.0033, "ocr_line_count": 0.0025, "blur_laplacian_var_log": 0.002, "abs_skew_angle_deg": 0.0016, "noise_estimate": 0.0011, "has_vendor": 0.0, "has_total": 0.0, "line_item_count": 0.0, "arithmetic_consistent": 0.0, "total_candidate_ambiguity": 0.0, "std_ocr_conf": -0.0011, "low_conf_line_ratio": -0.0013, "foreground_density": -0.0022, "min_ocr_conf": -0.0026}}, "schema": {"$defs": {"ExtractedReceipt": {"description": "Normalized structured receipt fields.", "properties": {"vendor": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "description": "Merchant or store name.", "title": "Vendor"}, "date": {"anyOf": [{"pattern": "^\\d{4}-\\d{2}-\\d{2}$", "type": "string"}, {"type": "null"}], "default": null, "description": "Normalized ISO-8601 receipt date (YYYY-MM-DD).", "title": "Date"}, "raw_date": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "description": "Original date string seen in OCR.", "title": "Raw Date"}, "receipt_id": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null, "description": "Invoice or receipt identifier.", "title": "Receipt Id"}, "currency": {"default": "MYR", "description": "Detected or default ISO currency code.", "title": "Currency", "type": "string"}, "subtotal": {"anyOf": [{"minimum": 0.0, "type": "number"}, {"type": "null"}], "default": null, "title": "Subtotal"}, "tax": {"anyOf": [{"minimum": 0.0, "type": "number"}, {"type": "null"}], "default": null, "title": "Tax"}, "total": {"anyOf": [{"minimum": 0.0, "type": "number"}, {"type": "null"}], "default": null, "title": "Total"}, "line_items": {"items": {"$ref": "#/$defs/LineItem"}, "title": "Line Items", "type": "array"}}, "title": "ExtractedReceipt", "type": "object"}, "LineItem": {"description": "Single purchased line item parsed from a receipt.", "properties": {"description": {"description": "Item name or description.", "minLength": 1, "title": "Description", "type": "string"}, "quantity": {"default": 1.0, "description": "Item quantity.", "minimum": 0.0, "title": "Quantity", "type": "number"}, "unit_price": {"anyOf": [{"minimum": 0.0, "type": "number"}, {"type": "null"}], "default": null, "description": "Per-unit price.", "title": "Unit Price"}, "amount": {"description": "Line total price.", "minimum": 0.0, "title": "Amount", "type": "number"}}, "required": ["description", "amount"], "title": "LineItem", "type": "object"}, "OCRSummaryStats": {"description": "Summary statistics from the OCR recognition step.", "properties": {"line_count": {"minimum": 0, "title": "Line Count", "type": "integer"}, "mean_confidence": {"maximum": 1.0, "minimum": 0.0, "title": "Mean Confidence", "type": "number"}, "min_confidence": {"maximum": 1.0, "minimum": 0.0, "title": "Min Confidence", "type": "number"}, "std_confidence": {"minimum": 0.0, "title": "Std Confidence", "type": "number"}, "low_conf_line_ratio": {"maximum": 1.0, "minimum": 0.0, "title": "Low Conf Line Ratio", "type": "number"}, "raw_lines": {"items": {"type": "string"}, "title": "Raw Lines", "type": "array"}}, "required": ["line_count", "mean_confidence", "min_confidence", "std_confidence", "low_conf_line_ratio"], "title": "OCRSummaryStats", "type": "object"}, "PreprocessTelemetry": {"description": "Image-quality and geometry measurements collected during preprocessing.", "properties": {"skew_angle_deg": {"description": "Estimated document skew angle in degrees.", "title": "Skew Angle Deg", "type": "number"}, "blur_laplacian_var": {"description": "Variance of Laplacian sharpness.", "minimum": 0.0, "title": "Blur Laplacian Var", "type": "number"}, "contrast_ratio": {"description": "Foreground-to-background contrast.", "minimum": 0.0, "title": "Contrast Ratio", "type": "number"}, "foreground_density": {"description": "Ink pixel ratio.", "maximum": 1.0, "minimum": 0.0, "title": "Foreground Density", "type": "number"}, "noise_estimate": {"description": "High-frequency residual noise score.", "minimum": 0.0, "title": "Noise Estimate", "type": "number"}, "original_size": {"description": "(width, height) in pixels.", "maxItems": 2, "minItems": 2, "prefixItems": [{"type": "integer"}, {"type": "integer"}], "title": "Original Size", "type": "array"}, "processed_size": {"description": "(width, height) in pixels.", "maxItems": 2, "minItems": 2, "prefixItems": [{"type": "integer"}, {"type": "integer"}], "title": "Processed Size", "type": "array"}}, "required": ["skew_angle_deg", "blur_laplacian_var", "contrast_ratio", "foreground_density", "noise_estimate", "original_size", "processed_size"], "title": "PreprocessTelemetry", "type": "object"}, "TimingMetrics": {"description": "Per-stage CPU execution latency in milliseconds.", "properties": {"preprocess_ms": {"minimum": 0.0, "title": "Preprocess Ms", "type": "number"}, "ocr_ms": {"minimum": 0.0, "title": "Ocr Ms", "type": "number"}, "parse_ms": {"minimum": 0.0, "title": "Parse Ms", "type": "number"}, "triage_ms": {"minimum": 0.0, "title": "Triage Ms", "type": "number"}, "total_ms": {"minimum": 0.0, "title": "Total Ms", "type": "number"}}, "required": ["preprocess_ms", "ocr_ms", "parse_ms", "triage_ms", "total_ms"], "title": "TimingMetrics", "type": "object"}, "TriageDecision": {"description": "Confidence routing output used to decide whether human review is required.", "properties": {"status": {"enum": ["AUTO_APPROVE", "REVIEW_SUGGESTED", "HUMAN_REVIEW_REQUIRED"], "title": "Status", "type": "string"}, "confidence_score": {"maximum": 1.0, "minimum": 0.0, "title": "Confidence Score", "type": "number"}, "router_source": {"enum": ["sklearn_classifier", "heuristic_fallback"], "title": "Router Source", "type": "string"}, "reasons": {"items": {"type": "string"}, "title": "Reasons", "type": "array"}}, "required": ["status", "confidence_score", "router_source"], "title": "TriageDecision", "type": "object"}}, "description": "Top-level validated JSON output for one processed receipt image.", "properties": {"schema_version": {"default": "1.0.0", "title": "Schema Version", "type": "string"}, "source_file": {"title": "Source File", "type": "string"}, "ocr_backend": {"title": "Ocr Backend", "type": "string"}, "preprocessing_applied": {"title": "Preprocessing Applied", "type": "boolean"}, "extracted": {"$ref": "#/$defs/ExtractedReceipt"}, "triage": {"$ref": "#/$defs/TriageDecision"}, "telemetry": {"$ref": "#/$defs/PreprocessTelemetry"}, "ocr_stats": {"$ref": "#/$defs/OCRSummaryStats"}, "timing_ms": {"$ref": "#/$defs/TimingMetrics"}}, "required": ["source_file", "ocr_backend", "preprocessing_applied", "extracted", "triage", "telemetry", "ocr_stats", "timing_ms"], "title": "ReceiptGuardOutput", "type": "object", "$schema": "https://json-schema.org/draft/2020-12/schema"}, "samples": [{"id": "sroie_receipt_0000", "profile": "moderate", "applied_skew_deg": 10.4, "raw_image": "assets/samples/sroie_receipt_0000_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0000_overlay.jpg", "ground_truth": {"vendor": "TEXAS CHICKEN (M) SDN BHD", "date": "2024-04-06", "total": 129.68}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0000.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "TEXAS CHICKEN (M) SDN BHD", "date": "2024-04-06", "raw_date": "06/04/24", "receipt_id": "INV-2025-21258", "currency": "MYR", "subtotal": 122.34, "tax": 7.34, "total": 129.68, "line_items": [{"description": "USB-C BRAIDED CABLE 1M", "quantity": 3.0, "unit_price": 26.38, "amount": 79.14}, {"description": "ROASTED PEANUTS 150G", "quantity": 1.0, "unit_price": 6.25, "amount": 6.25}, {"description": "A4 NOTEBOOK 120PGS", "quantity": 1.0, "unit_price": 7.42, "amount": 7.42}, {"description": "ORANGE JUICE 3SOML", "quantity": 2.0, "unit_price": 4.91, "amount": 9.82}, {"description": "CAFE LATTE REGULAR", "quantity": 1.0, "unit_price": 13.01, "amount": 13.01}]}, "triage": {"status": "REVIEW_SUGGESTED", "confidence_score": 0.67, "router_source": "sklearn_classifier", "reasons": ["line_item_total_mismatch"]}, "telemetry": {"skew_angle_deg": -10.43, "blur_laplacian_var": 1574.06, "contrast_ratio": 0.298, "foreground_density": 0.0521, "noise_estimate": 2.97, "original_size": [508, 730], "processed_size": [760, 1092]}, "ocr_stats": {"line_count": 44, "mean_confidence": 0.9636, "min_confidence": 0.7832, "std_confidence": 0.043, "low_conf_line_ratio": 0.0, "raw_lines": ["TEXAS CHICKEN (M)", "SDN BHD", "(829805-B)", "NU SENTRAL,JALAN TUN SAMBANTHAN,KL", "TEL:03-22765518", "GST NO:001652014403", "TAX INVOICE", "DOCNO:INV-2025-21258", "DATE:06/04/24", "\uff1a15:58", "TIME", "CASHIER:STAFF03", "AMOUNT (RM)", "DESCRIPTION", "QTY", "3", "79.14", "USB-C BRAIDED CABLE 1M", "1", "INSTANT NOODLES 5PK", "6\u300170", "ROASTED PEANUTS 150G", "6.25", "1", "1", "A4 NOTEBOOK 120PGS", "7.42", "ORANGE JUICE 3SOML", "9.82", "2", "1", "CAFE LATTE REGULAR", "13.01", "122.34", "SUBTOTAL", "SST 69", "7.34", "129.68", "RM", "150.00", "CASH", "20.32", "CHANGE", "THANK YOU! PLEASE COME AGAIN"]}, "timing_ms": {"preprocess_ms": 99.23, "ocr_ms": 838.57, "parse_ms": 0.55, "triage_ms": 11.17, "total_ms": 949.51}}}, {"id": "sroie_receipt_0001", "profile": "heavy", "applied_skew_deg": -9.16, "raw_image": "assets/samples/sroie_receipt_0001_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0001_overlay.jpg", "ground_truth": {"vendor": "MR D.I.Y. (M) SDN BHD", "date": "2024-11-06", "total": 29.69}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0001.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "MRD.IY\u3001(M) SDN BHD", "date": "2024-11-06", "raw_date": "06/11/2024", "receipt_id": "INV-2025-93117", "currency": "MYR", "subtotal": 29.59, "tax": null, "total": 29.69, "line_items": [{"description": "TISSUE BOX ISO SHEETS", "quantity": 1.0, "unit_price": 6.62, "amount": 6.62}, {"description": "MINERAL HATER ISL", "quantity": 1.0, "unit_price": 1.93, "amount": 1.93}, {"description": "FARACETAHOL SOONG 10S", "quantity": 2.0, "unit_price": 7.99, "amount": 15.98}, {"description": "CRAHGE CUTCE aSONT", "quantity": 1.0, "unit_price": 7.11, "amount": 7.11}]}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.0095, "router_source": "sklearn_classifier", "reasons": ["line_item_total_mismatch"]}, "telemetry": {"skew_angle_deg": 9.0, "blur_laplacian_var": 981.87, "contrast_ratio": 0.4157, "foreground_density": 0.0594, "noise_estimate": 4.45, "original_size": [471, 628], "processed_size": [760, 1013]}, "ocr_stats": {"line_count": 32, "mean_confidence": 0.8691, "min_confidence": 0.5507, "std_confidence": 0.126, "low_conf_line_ratio": 0.1875, "raw_lines": ["MRD.IY\u3001(M) SDN BHD", "(153047-W)", "NO.1B,JALN PANOAN INDAH,XL", "TEL:03-89611338", "GST NO:001137138596", "TAXINVOICE", "DATE:06/11/2024", "DOCNO:INV-2025-93117", "Trya.", "\uff1a13:08", "CASHIER:STArPO4", "AMOUNT(RM)", "TISSUE BOX ISO SHEETS", "6.62", "1", "MINERAL HATER ISL", "1.93", "2", "15.98", "FARACETAHOL SOONG 10S", "CRAHGE CUTCE aSONT", "7.11", "29.59", "SUBTOTAL", "TOTAL", "29.69", "RK", "CASR", "50.00", "20.31", "CHNGY", "MHUNOK YOU PLZASE CONE AGAIY"]}, "timing_ms": {"preprocess_ms": 128.32, "ocr_ms": 672.16, "parse_ms": 0.52, "triage_ms": 12.47, "total_ms": 813.46}}}, {"id": "sroie_receipt_0002", "profile": "mild", "applied_skew_deg": -0.1, "raw_image": "assets/samples/sroie_receipt_0002_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0002_overlay.jpg", "ground_truth": {"vendor": "MPH BOOKSTORES SDN BHD", "date": "2025-07-31", "total": 70.06}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0002.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "MPHBOOKSTORESSDNBHD", "date": "2025-07-31", "raw_date": "31JUL2025", "receipt_id": "INV-2026-61598", "currency": "MYR", "subtotal": 66.09, "tax": 3.97, "total": 70.06, "line_items": [{"description": "DISHWASHLIQUID 75OML", "quantity": 1.0, "unit_price": 6.24, "amount": 6.24}, {"description": "LED'BULB 9W DAYLIGHT", "quantity": 1.0, "unit_price": 16.03, "amount": 16.03}, {"description": "A4NOTEBOOK 120PGS", "quantity": 1.0, "unit_price": 9.52, "amount": 9.52}, {"description": "BALLPOINT PEN BLACK 3PK", "quantity": 1.0, "unit_price": 4.55, "amount": 4.55}, {"description": "GREENTEA BOTTLE 5OOML", "quantity": 3.0, "unit_price": 4.19, "amount": 12.57}, {"description": "INSTANT NOODLES 5PK", "quantity": 2.0, "unit_price": 8.59, "amount": 17.18}]}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.0, "router_source": "sklearn_classifier", "reasons": []}, "telemetry": {"skew_angle_deg": 0.0, "blur_laplacian_var": 1173.95, "contrast_ratio": 0.2627, "foreground_density": 0.0476, "noise_estimate": 1.48, "original_size": [624, 883], "processed_size": [760, 1075]}, "ocr_stats": {"line_count": 47, "mean_confidence": 0.974, "min_confidence": 0.81, "std_confidence": 0.037, "low_conf_line_ratio": 0.0, "raw_lines": ["MPHBOOKSTORESSDNBHD", "(887639-H)", "ONE UTAMA\uff0cBANDARUTAMA\uff0cPJ", "TEL:03-7726.9200", "GST NO:001532030448", "TAX", "INVOICE", "INV-2026-61598", "DATE:31JUL2025", "DOC", "NO:", "18:26", "TIME", "CASHIER:STAFF04", "\uff1a", "DESCRIPTION", "AMOUNT (RM)", "1", "DISHWASHLIQUID 75OML", "6.24", "LED'BULB 9W DAYLIGHT", "1", "16.03", "9.52", "A4NOTEBOOK 120PGS", "1", "4.55", "1", "BALLPOINT PEN BLACK 3PK", "GREENTEA BOTTLE 5OOML", "3", "12.57", "2", "INSTANT NOODLES 5PK", "17.18", "SUBTOTAL.", "66.09", "SST\u00b76%", "3.97", "70.06", "AMOUNT DUE", "RM", "CASH", "100.00", "29.94", "CHANGE", "THANK YOU!PLEASE COME AGAIN"]}, "timing_ms": {"preprocess_ms": 105.33, "ocr_ms": 899.34, "parse_ms": 0.51, "triage_ms": 11.79, "total_ms": 1016.96}}}, {"id": "sroie_receipt_0003", "profile": "heavy", "applied_skew_deg": -11.75, "raw_image": "assets/samples/sroie_receipt_0003_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0003_overlay.jpg", "ground_truth": {"vendor": "MPH BOOKSTORES SDN BHD", "date": "2026-06-12", "total": 22.31}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0003.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "KPX BOCKSTAES SON BKD", "date": null, "raw_date": null, "receipt_id": null, "currency": "MYR", "subtotal": null, "tax": null, "total": 50.0, "line_items": []}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.0, "router_source": "sklearn_classifier", "reasons": ["missing_or_invalid_date", "low_mean_ocr_confidence", "high_ratio_low_conf_lines"]}, "telemetry": {"skew_angle_deg": 11.78, "blur_laplacian_var": 346.32, "contrast_ratio": 0.3333, "foreground_density": 0.0518, "noise_estimate": 1.48, "original_size": [409, 518], "processed_size": [760, 963]}, "ocr_stats": {"line_count": 21, "mean_confidence": 0.6641, "min_confidence": 0.5073, "std_confidence": 0.1055, "low_conf_line_ratio": 0.8095, "raw_lines": ["KPX BOCKSTAES SON BKD", "(5-00)", "CNEUUUDUOTAU", "TL03-772620", "C8700:001052656400", "TAX", "SO!OAN!", "DOC0O:1-2024-71038", "DATE12J201", "CASRIRYSTAITO", "7", "T:", "QT DESCRITICK", "MOONT(R", "CROIEWNTKOTTER", "BSTOTAL", "21.05", "23:", "CUND TOTAL", "CXSA", "50.00"]}, "timing_ms": {"preprocess_ms": 92.9, "ocr_ms": 554.04, "parse_ms": 0.35, "triage_ms": 13.04, "total_ms": 660.33}}}, {"id": "sroie_receipt_0004", "profile": "heavy", "applied_skew_deg": -12.11, "raw_image": "assets/samples/sroie_receipt_0004_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0004_overlay.jpg", "ground_truth": {"vendor": "TEXAS CHICKEN (M) SDN BHD", "date": "2026-03-15", "total": 62.47}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0004.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "TEUS CRICKZHUM)SDN EHD", "date": "2026-03-15", "raw_date": "15/03/26", "receipt_id": null, "currency": "MYR", "subtotal": 58.93, "tax": null, "total": 62.47, "line_items": [{"description": "CHICN SAWICH", "quantity": 1.0, "unit_price": 10.95, "amount": 10.95}, {"description": "U#aBRAIDD CABLIN", "quantity": 1.0, "unit_price": 21.17, "amount": 21.17}, {"description": "KOPIO ICED", "quantity": 1.0, "unit_price": 0.55, "amount": 0.55}, {"description": "CAOTSSANT BUTTER", "quantity": 1.0, "unit_price": 5.85, "amount": 5.85}, {"description": "OAKEN TZA BOTTIL SOONL", "quantity": 1.0, "unit_price": 3.2, "amount": 3.2}]}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.0, "router_source": "sklearn_classifier", "reasons": ["line_item_total_mismatch"]}, "telemetry": {"skew_angle_deg": 11.95, "blur_laplacian_var": 425.83, "contrast_ratio": 0.4039, "foreground_density": 0.0591, "noise_estimate": 2.97, "original_size": [536, 744], "processed_size": [760, 1055]}, "ocr_stats": {"line_count": 37, "mean_confidence": 0.8193, "min_confidence": 0.5387, "std_confidence": 0.1115, "low_conf_line_ratio": 0.2162, "raw_lines": ["TEUS CRICKZHUM)SDN EHD", "(A70109-K", "NO SZNTRAL ALN TON SAOANTIUN KL", "T2103-22765518", "S9TNO:001361140660.", "TAX INVOICE", "DCC0:1V-202S-59646", "OATT:15/03/26", "10:42", "CASHTZR:aTAPTCI", "QrY DESCRIPTION", "AMOUNT(RM)", "CHICN SAWICH", "10.95", "9.21", "U#aBRAIDD CABLIN", "21.17", "KOPIO ICED", "0.55", "CAOTSSANT BUTTER", "1", "5.85", "3.20", "1", "OAKEN TZA BOTTIL SOONL", "SUBTOTAL", "58.93", "19259", "3.54", "AMOUNT DUE", "RM", "62.47", "100.00", "CAOH", "CHANGE", "37.53", "THAUIR YOUIYLLASY CONE AATN"]}, "timing_ms": {"preprocess_ms": 132.46, "ocr_ms": 773.43, "parse_ms": 0.44, "triage_ms": 11.3, "total_ms": 917.63}}}, {"id": "sroie_receipt_0005", "profile": "moderate", "applied_skew_deg": 6.87, "raw_image": "assets/samples/sroie_receipt_0005_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0005_overlay.jpg", "ground_truth": {"vendor": "AEON CO. (M) BHD", "date": "2025-09-23", "total": 62.57}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0005.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "AEON CO. (M) BHD", "date": "2025-09-23", "raw_date": "23/09/25", "receipt_id": "INV-2024-21793", "currency": "MYR", "subtotal": 59.03, "tax": null, "total": 62.57, "line_items": [{"description": "CROISSANT BUTTER", "quantity": 1.0, "unit_price": 5.9, "amount": 5.9}, {"description": "LED BULB 9W DAYLIGHT", "quantity": 2.0, "unit_price": 15.18, "amount": 30.36}, {"description": "HAND SANITIZER 10OML", "quantity": 3.0, "unit_price": 7.59, "amount": 22.77}]}, "triage": {"status": "REVIEW_SUGGESTED", "confidence_score": 0.5339, "router_source": "sklearn_classifier", "reasons": ["line_item_total_mismatch"]}, "telemetry": {"skew_angle_deg": -6.92, "blur_laplacian_var": 1151.54, "contrast_ratio": 0.3216, "foreground_density": 0.0521, "noise_estimate": 2.97, "original_size": [485, 635], "processed_size": [760, 995]}, "ocr_stats": {"line_count": 34, "mean_confidence": 0.9785, "min_confidence": 0.929, "std_confidence": 0.0197, "low_conf_line_ratio": 0.0, "raw_lines": ["AEON CO. (M) BHD", "(163857-K)", "TAMAN MALURI,CHERAS,5S100 KL", "TEL:03-92852200", "GST NO:001475858567", "DOCNO:INV-2024-21793", "DATE:23/09/25", "10:18", "TIME", "CASHIER: STAFF05", "DESCRIPTION", "QTY", "AMOUNT (RM)", "CROISSANT BUTTER", "5.90", "1", "LED BULB 9W DAYLIGHT", "30.36", "2", "3", "HAND SANITIZER 10OML", "22.77", "SUBTOTAL", "59.03", "3.54", "SST6", "AMOUNT DUE", "62.57", "RM", "CASH", "100.00", "CHANGE", "37.43", "THANK YOU! PLEASE COME AGAIN"]}, "timing_ms": {"preprocess_ms": 104.99, "ocr_ms": 693.61, "parse_ms": 0.4, "triage_ms": 17.82, "total_ms": 816.82}}}, {"id": "sroie_receipt_0006", "profile": "moderate", "applied_skew_deg": 4.53, "raw_image": "assets/samples/sroie_receipt_0006_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0006_overlay.jpg", "ground_truth": {"vendor": "MYNEWS RETAIL SDN BHD", "date": "2026-03-22", "total": 34.11}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0006.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "MYNEHS RETAIL SDN BHD", "date": "2026-03-22", "raw_date": "22/03/26", "receipt_id": "INV-2026-66853", "currency": "MYR", "subtotal": 32.18, "tax": 1.93, "total": 34.11, "line_items": [{"description": "ROASTED PEANUTS i50G", "quantity": 1.0, "unit_price": 4.45, "amount": 4.45}, {"description": "ESPRESSO DOUBLE SHOT", "quantity": 1.0, "unit_price": 10.68, "amount": 10.68}, {"description": "LED BULB 9W'DAYLIGHT", "quantity": 1.0, "unit_price": 11.09, "amount": 11.09}, {"description": "GREEN TEA BOTTLE SOOML", "quantity": 2.0, "unit_price": 2.98, "amount": 5.96}]}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.3245, "router_source": "sklearn_classifier", "reasons": []}, "telemetry": {"skew_angle_deg": -4.47, "blur_laplacian_var": 546.25, "contrast_ratio": 0.3137, "foreground_density": 0.0576, "noise_estimate": 1.48, "original_size": [574, 735], "processed_size": [760, 973]}, "ocr_stats": {"line_count": 40, "mean_confidence": 0.95, "min_confidence": 0.5205, "std_confidence": 0.0779, "low_conf_line_ratio": 0.025, "raw_lines": ["MYNEHS RETAIL SDN BHD", "(843740-C)", "KL SENTRAL STATION, S0470 KL", "TEL:03-22748812", "GST NO:001695665187", "INVOICE", "TAX", "INV-2026-66853", "DATE:22/03/26", "NO:", "DOC", "17:43.", "CASHIER:STAFF03", "TIME", "DESCRIPTION", "XLO", "ROASTED PEANUTS i50G", "4.45", "1", "10.68", "1", "ESPRESSO DOUBLE SHOT", "1", "LED BULB 9W'DAYLIGHT", "11.09", ".5.96", "2", "GREEN TEA BOTTLE SOOML", "32.18", "SUBTOTAL", "1.93", "SST-6", "RM", "34.11", "AMOUNT DUE", "50.00", "CASH", "15.89", "CHANGE", "THANK YOUI PLEASE COME AGAIN"]}, "timing_ms": {"preprocess_ms": 95.32, "ocr_ms": 781.4, "parse_ms": 0.46, "triage_ms": 11.67, "total_ms": 888.84}}}, {"id": "sroie_receipt_0007", "profile": "severe", "applied_skew_deg": 16.94, "raw_image": "assets/samples/sroie_receipt_0007_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0007_overlay.jpg", "ground_truth": {"vendor": "TEXAS CHICKEN (M) SDN BHD", "date": "2026-06-05", "total": 56.55}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0007.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": null, "date": null, "raw_date": null, "receipt_id": null, "currency": "MYR", "subtotal": null, "tax": null, "total": null, "line_items": []}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.0, "router_source": "sklearn_classifier", "reasons": ["missing_vendor", "missing_or_invalid_date", "missing_total", "low_mean_ocr_confidence", "high_ratio_low_conf_lines", "severe_document_skew", "sparse_ocr_output"]}, "telemetry": {"skew_angle_deg": -16.92, "blur_laplacian_var": 371.21, "contrast_ratio": 0.4196, "foreground_density": 0.0338, "noise_estimate": 2.97, "original_size": [319, 402], "processed_size": [760, 958]}, "ocr_stats": {"line_count": 0, "mean_confidence": 0.0, "min_confidence": 0.0, "std_confidence": 0.0, "low_conf_line_ratio": 1.0, "raw_lines": []}, "timing_ms": {"preprocess_ms": 137.62, "ocr_ms": 108.06, "parse_ms": 0.03, "triage_ms": 13.83, "total_ms": 259.54}}}, {"id": "sroie_receipt_0008", "profile": "mild", "applied_skew_deg": -2.93, "raw_image": "assets/samples/sroie_receipt_0008_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0008_overlay.jpg", "ground_truth": {"vendor": "WATSONS PERSONAL CARE STORES SDN BHD", "date": "2025-07-14", "total": 20.25}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0008.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "WATSONS PERSONAL CARE STORES SDN BHD", "date": "2025-07-14", "raw_date": "14/07/2025", "receipt_id": "INV-2025-18378", "currency": "MYR", "subtotal": 20.25, "tax": null, "total": 20.25, "line_items": [{"description": "CROISSANT BUTTER", "quantity": 1.0, "unit_price": 6.52, "amount": 6.52}, {"description": "INSTANT NOODLES 5PK", "quantity": 1.0, "unit_price": 8.56, "amount": 8.56}, {"description": "TISSUE BOX 150 SHEETS", "quantity": 1.0, "unit_price": 5.17, "amount": 5.17}]}, "triage": {"status": "AUTO_APPROVE", "confidence_score": 0.8866, "router_source": "sklearn_classifier", "reasons": []}, "telemetry": {"skew_angle_deg": 2.9, "blur_laplacian_var": 1175.72, "contrast_ratio": 0.2824, "foreground_density": 0.0534, "noise_estimate": 1.48, "original_size": [580, 712], "processed_size": [760, 933]}, "ocr_stats": {"line_count": 32, "mean_confidence": 0.9803, "min_confidence": 0.9056, "std_confidence": 0.0223, "low_conf_line_ratio": 0.0, "raw_lines": ["WATSONS PERSONAL CARE STORES SDN BHD", "(734806-F)", "JALAN.BUKITBINTANG\uff0c55100KL", "TEL:03-21431899", "GST NO:001486613344", "TAX", "INVOICE", "DOCNO:INV-2025-18378", "DATE:14/07/2025", "CASHIER:STAFF01", "\uff1a17:01", "DESCRIPTION", "AMOUNT (RM)", ".6.52", "CROISSANT BUTTER", "1", "1", "INSTANT NOODLES 5PK", "8.56", "TISSUE BOX 150 SHEETS", "5.17", "1", "20.25", "SUBTOTAL", "20.25", "AMOUNT DUE", "RM", "CASH", "50.00", "CHANGE", "29.75", "THANK YOU!PLEASECOME AGAIN"]}, "timing_ms": {"preprocess_ms": 89.68, "ocr_ms": 693.46, "parse_ms": 0.4, "triage_ms": 11.86, "total_ms": 795.4}}}, {"id": "sroie_receipt_0010", "profile": "severe", "applied_skew_deg": 15.56, "raw_image": "assets/samples/sroie_receipt_0010_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0010_overlay.jpg", "ground_truth": {"vendor": "SENG HENG ELECTRIC (KL) SDN BHD", "date": "2026-10-17", "total": 73.21}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0010.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": null, "date": null, "raw_date": null, "receipt_id": null, "currency": "MYR", "subtotal": null, "tax": null, "total": null, "line_items": []}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.0, "router_source": "sklearn_classifier", "reasons": ["missing_vendor", "missing_or_invalid_date", "missing_total", "low_mean_ocr_confidence", "high_ratio_low_conf_lines", "severe_document_skew", "sparse_ocr_output"]}, "telemetry": {"skew_angle_deg": -15.41, "blur_laplacian_var": 685.41, "contrast_ratio": 0.4784, "foreground_density": 0.0581, "noise_estimate": 4.45, "original_size": [412, 602], "processed_size": [760, 1110]}, "ocr_stats": {"line_count": 0, "mean_confidence": 0.0, "min_confidence": 0.0, "std_confidence": 0.0, "low_conf_line_ratio": 1.0, "raw_lines": []}, "timing_ms": {"preprocess_ms": 286.48, "ocr_ms": 146.2, "parse_ms": 0.03, "triage_ms": 14.98, "total_ms": 447.7}}}, {"id": "sroie_receipt_0013", "profile": "severe", "applied_skew_deg": 16.89, "raw_image": "assets/samples/sroie_receipt_0013_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0013_overlay.jpg", "ground_truth": {"vendor": "GARDENIA BAKERIES (KL) SDN BHD", "date": "2025-09-26", "total": 18.7}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0013.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": null, "date": null, "raw_date": null, "receipt_id": null, "currency": "MYR", "subtotal": null, "tax": null, "total": null, "line_items": []}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.0, "router_source": "sklearn_classifier", "reasons": ["missing_vendor", "missing_or_invalid_date", "missing_total", "low_mean_ocr_confidence", "high_ratio_low_conf_lines", "severe_document_skew", "sparse_ocr_output"]}, "telemetry": {"skew_angle_deg": -16.89, "blur_laplacian_var": 735.66, "contrast_ratio": 0.4078, "foreground_density": 0.0539, "noise_estimate": 4.45, "original_size": [397, 540], "processed_size": [760, 1034]}, "ocr_stats": {"line_count": 0, "mean_confidence": 0.0, "min_confidence": 0.0, "std_confidence": 0.0, "low_conf_line_ratio": 1.0, "raw_lines": []}, "timing_ms": {"preprocess_ms": 243.4, "ocr_ms": 193.81, "parse_ms": 0.03, "triage_ms": 11.89, "total_ms": 449.13}}}, {"id": "sroie_receipt_0014", "profile": "mild", "applied_skew_deg": 0.92, "raw_image": "assets/samples/sroie_receipt_0014_raw.jpg", "overlay_image": "assets/samples/sroie_receipt_0014_overlay.jpg", "ground_truth": {"vendor": "WATSONS PERSONAL CARE STORES SDN BHD", "date": "2026-03-15", "total": 19.24}, "result": {"schema_version": "1.0.0", "source_file": "sroie_receipt_0014.jpg", "ocr_backend": "rapidocr", "preprocessing_applied": true, "extracted": {"vendor": "WATSONS PERSONAL CARE STORES SDN BHD", "date": "2026-03-15", "raw_date": "15/03/2026", "receipt_id": "INV-2026-67030", "currency": "MYR", "subtotal": 19.24, "tax": null, "total": 19.24, "line_items": [{"description": "CHICKEN SANDWICH", "quantity": 1.0, "unit_price": 7.13, "amount": 7.13}, {"description": "MINERAL WATER 1.5L", "quantity": 2.0, "unit_price": 1.94, "amount": 3.88}, {"description": "MICROFIBERCLOTH2PK", "quantity": 1.0, "unit_price": 8.23, "amount": 8.23}]}, "triage": {"status": "HUMAN_REVIEW_REQUIRED", "confidence_score": 0.4513, "router_source": "sklearn_classifier", "reasons": []}, "telemetry": {"skew_angle_deg": -0.84, "blur_laplacian_var": 1126.66, "contrast_ratio": 0.2863, "foreground_density": 0.0501, "noise_estimate": 0.0, "original_size": [627, 793], "processed_size": [760, 961]}, "ocr_stats": {"line_count": 36, "mean_confidence": 0.9754, "min_confidence": 0.7312, "std_confidence": 0.0468, "low_conf_line_ratio": 0.0278, "raw_lines": ["WATSONS PERSONAL CARE STORES SDN BHD", "(298625-C)", "JALAN BUKIT BINTANG\uff0c55100 KL", "TEL:03-2143 1899", "GST NO:001184235620", "TAX", "INVOICE", "INV-2026-67030", "DATE:15/03/2026", "DOC", "NO:", "0:60", "CASHIER:.STAFF03", "TIME", "\uff1a", "DESCRIPTION", "AMOUNT (RM)", "CHICKEN SANDWICH", "7.13", "1", "MINERAL WATER 1.5L", "3.88", "2", "8.23", "MICROFIBERCLOTH2PK", "1", "19.24", "SUBTOTAL", "19.24", "RM", "TOTAL", "CASH", "20.00", "0.76", "CHANGE", "THANK YOU! PLEASE COME AGAIN"]}, "timing_ms": {"preprocess_ms": 89.09, "ocr_ms": 717.08, "parse_ms": 0.43, "triage_ms": 12.71, "total_ms": 819.32}}}]};
+
+    function renderKPIs() {
+      const b = DATA.benchmark;
+      const r = DATA.router;
+      const items = [
+        { label: "Evaluated Scans", val: b.dataset_size, sub: "Mild, Moderate, Heavy, Severe" },
+        { label: "CER Reduction vs Raw", val: "-" + b.cer_relative_reduction_pct.toFixed(1) + "%", sub: `${(b.raw_baseline.mean_field_cer*100).toFixed(1)}% -> ${(b.opencv_pipeline.mean_field_cer*100).toFixed(1)}% CER` },
+        { label: "Total Exact Match", val: (b.opencv_pipeline.total_em * 100).toFixed(1) + "%", sub: `Up from ${(b.raw_baseline.total_em*100).toFixed(1)}% raw baseline` },
+        { label: "Router Test ROC-AUC", val: r.test_metrics.roc_auc.toFixed(3), sub: `${(r.triage_operating_point.error_flag_recall*100).toFixed(1)}% error-flag recall` },
+        { label: "Batch CPU Throughput", val: "~353 ms/img", sub: "2.83 img/s (4 workers) | 734 ms/img (1 worker)" }
+      ];
+      document.getElementById("kpi-grid").innerHTML = items.map(k => `
+        <div class="kpi">
+          <div class="kpi-label">${k.label}</div>
+          <div class="kpi-val">${k.val}</div>
+          <div class="kpi-sub">${k.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    let activeFilter = "ALL";
+    let selectedId = DATA.samples[0]?.id;
+
+    function filteredSamples() {
+      if (activeFilter === "ALL") return DATA.samples;
+      return DATA.samples.filter(s => s.result.triage.status === activeFilter);
+    }
+
+    function renderList() {
+      const list = filteredSamples();
+      if (!list.find(s => s.id === selectedId) && list.length) {
+        selectedId = list[0].id;
+      }
+      const container = document.getElementById("sample-list");
+      if (!list.length) {
+        container.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;">No samples in this bucket.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(s => {
+        const st = s.result.triage.status;
+        const conf = (s.result.triage.confidence_score * 100).toFixed(0);
+        return `
+          <button class="sample-item ${s.id === selectedId ? "active" : ""}" data-id="${s.id}">
+            <div class="sample-top">
+              <span>${s.id}</span>
+              <span class="pill pill-${st}">${conf}%</span>
+            </div>
+            <div class="sample-meta">${s.profile.toUpperCase()} &bull; skew ${s.applied_skew_deg}&deg; &bull; ${st}</div>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".sample-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedId = btn.dataset.id;
+          renderList();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const item = DATA.samples.find(s => s.id === selectedId) || DATA.samples[0];
+      if (!item) return;
+      const res = item.result;
+      const ext = res.extracted;
+      const tri = res.triage;
+      const tel = res.telemetry;
+      const reasonsHtml = tri.reasons.length
+        ? tri.reasons.map(r => `<span class="reason-chip">${r}</span>`).join("")
+        : `<span class="reason-chip" style="background:var(--green-soft);color:var(--green);border-color:rgba(52,211,153,0.35);">no_flags_clean_extraction</span>`;
+
+      document.getElementById("sample-detail").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <strong style="font-size:16px;">${ext.vendor || "(Vendor unreadable)"}</strong>
+            <div style="font-size:12px;color:var(--muted);">
+              Ground Truth: ${item.ground_truth.vendor} &bull; ${item.ground_truth.date} &bull; MYR ${item.ground_truth.total.toFixed(2)}
+            </div>
+          </div>
+          <span class="pill pill-${tri.status}">${tri.status} (p=${tri.confidence_score.toFixed(3)})</span>
+        </div>
+
+        <div class="image-pair">
+          <div class="img-box">
+            <span>Input: Noisy Scan (${item.profile}, skew ${item.applied_skew_deg}&deg;)</span>
+            <img src="${item.raw_image}" alt="Raw noisy scan">
+          </div>
+          <div class="img-box">
+            <span>Output: Restored + OCR Boxes (corr ${tel.skew_angle_deg}&deg;)</span>
+            <img src="${item.overlay_image}" alt="Restored OCR overlay">
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-cell"><small>Extracted Date</small><strong>${ext.date || "None"}</strong></div>
+          <div class="meta-cell"><small>Extracted Total</small><strong>${ext.total !== null ? ext.currency + " " + ext.total.toFixed(2) : "None"}</strong></div>
+          <div class="meta-cell"><small>Line Items Parsed</small><strong>${ext.line_items.length}</strong></div>
+          <div class="meta-cell"><small>Mean OCR Conf</small><strong>${(res.ocr_stats.mean_confidence * 100).toFixed(1)}%</strong></div>
+          <div class="meta-cell"><small>CPU Latency</small><strong>${res.timing_ms.total_ms.toFixed(1)} ms</strong></div>
+        </div>
+
+        <div class="reasons">${reasonsHtml}</div>
+        <pre>${JSON.stringify(res, null, 2)}</pre>
+      `;
+    }
+
+    function updateSimulator() {
+      const t = parseFloat(document.getElementById("thresh-slider").value);
+      document.getElementById("thresh-val").textContent = t.toFixed(2);
+      const samples = DATA.samples;
+      let autoN = 0, revN = 0, humN = 0;
+      samples.forEach(s => {
+        const p = s.result.triage.confidence_score;
+        if (p >= t) autoN++;
+        else if (p >= 0.50) revN++;
+        else humN++;
+      });
+      document.getElementById("sim-stats").innerHTML = `
+        <div class="meta-cell"><small>AUTO_APPROVE</small><strong style="color:var(--green);">${autoN} / ${samples.length}</strong></div>
+        <div class="meta-cell"><small>REVIEW_SUGGESTED</small><strong style="color:var(--amber);">${revN} / ${samples.length}</strong></div>
+        <div class="meta-cell"><small>HUMAN_REVIEW_REQUIRED</small><strong style="color:var(--red);">${humN} / ${samples.length}</strong></div>
+      `;
+    }
+
+    document.querySelectorAll("#filter-tabs .tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll("#filter-tabs .tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        activeFilter = tab.dataset.filter;
+        renderList();
+        renderDetail();
+      });
+    });
+    document.getElementById("thresh-slider").addEventListener("input", updateSimulator);
+    document.getElementById("schema-pre").textContent = JSON.stringify(DATA.schema, null, 2);
+
+    renderKPIs();
+    renderList();
+    renderDetail();
+    updateSimulator();
+  </script>
+</body>
+</html>

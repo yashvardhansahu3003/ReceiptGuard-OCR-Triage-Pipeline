@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets & local state
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+
+# Large regenerable datasets & temporary run outputs
+data/sroie_synthetic/
+outputs/
+*.log
+.DS_Store

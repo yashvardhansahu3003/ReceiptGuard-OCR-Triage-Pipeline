@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "receiptguard"
+version = "1.0.0"
+description = "ReceiptGuard OCR & Triage Pipeline: OpenCV receipt restoration, PaddleOCR/Tesseract extraction, Scikit-learn confidence routing, and validated JSON output."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Yashvardhan Sahu" },
+]
+dependencies = [
+    "opencv-python-headless>=4.9.0",
+    "numpy>=1.24.0,<2.3.0",
+    "Pillow>=10.0.0",
+    "rapidocr-onnxruntime>=1.3.20",
+    "onnxruntime>=1.16.0",
+    "scikit-learn>=1.4.0",
+    "joblib>=1.3.0",
+    "pydantic>=2.7.0",
+    "jsonschema>=4.21.0",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "matplotlib>=3.8.0",
+]
+
+[project.optional-dependencies]
+tesseract = ["pytesseract>=0.3.10"]
+paddle = ["paddleocr>=2.7.0"]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+receiptguard = "receiptguard.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/export_visuals.py" = ["E501"]

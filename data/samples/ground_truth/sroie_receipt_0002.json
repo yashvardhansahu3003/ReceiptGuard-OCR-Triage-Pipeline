@@ -1,0 +1,55 @@
+{
+  "vendor": "MPH BOOKSTORES SDN BHD",
+  "date": "2025-07-31",
+  "receipt_id": "INV-2026-61598",
+  "currency": "MYR",
+  "subtotal": 66.09,
+  "tax": 3.97,
+  "total": 70.06,
+  "line_items": [
+    {
+      "description": "DISHWASH LIQUID 750ML",
+      "quantity": 1.0,
+      "unit_price": 6.24,
+      "amount": 6.24
+    },
+    {
+      "description": "LED BULB 9W DAYLIGHT",
+      "quantity": 1.0,
+      "unit_price": 16.03,
+      "amount": 16.03
+    },
+    {
+      "description": "A4 NOTEBOOK 120PGS",
+      "quantity": 1.0,
+      "unit_price": 9.52,
+      "amount": 9.52
+    },
+    {
+      "description": "BALLPOINT PEN BLACK 3PK",
+      "quantity": 1.0,
+      "unit_price": 4.55,
+      "amount": 4.55
+    },
+    {
+      "description": "GREEN TEA BOTTLE 500ML",
+      "quantity": 3.0,
+      "unit_price": 4.19,
+      "amount": 12.57
+    },
+    {
+      "description": "INSTANT NOODLES 5PK",
+      "quantity": 2.0,
+      "unit_price": 8.59,
+      "amount": 17.18
+    }
+  ],
+  "degradation": {
+    "profile": "mild",
+    "applied_skew_deg": -0.1,
+    "shadow_strength": 0.182,
+    "noise_sigma": 4.46,
+    "jpeg_quality": 86
+  },
+  "image_file": "sroie_receipt_0002.jpg"
+}

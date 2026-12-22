@@ -1,0 +1,414 @@
+{
+  "$defs": {
+    "ExtractedReceipt": {
+      "description": "Normalized structured receipt fields.",
+      "properties": {
+        "vendor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Merchant or store name.",
+          "title": "Vendor"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Normalized ISO-8601 receipt date (YYYY-MM-DD).",
+          "title": "Date"
+        },
+        "raw_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Original date string seen in OCR.",
+          "title": "Raw Date"
+        },
+        "receipt_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Invoice or receipt identifier.",
+          "title": "Receipt Id"
+        },
+        "currency": {
+          "default": "MYR",
+          "description": "Detected or default ISO currency code.",
+          "title": "Currency",
+          "type": "string"
+        },
+        "subtotal": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subtotal"
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tax"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total"
+        },
+        "line_items": {
+          "items": {
+            "$ref": "#/$defs/LineItem"
+          },
+          "title": "Line Items",
+          "type": "array"
+        }
+      },
+      "title": "ExtractedReceipt",
+      "type": "object"
+    },
+    "LineItem": {
+      "description": "Single purchased line item parsed from a receipt.",
+      "properties": {
+        "description": {
+          "description": "Item name or description.",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "quantity": {
+          "default": 1.0,
+          "description": "Item quantity.",
+          "minimum": 0.0,
+          "title": "Quantity",
+          "type": "number"
+        },
+        "unit_price": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-unit price.",
+          "title": "Unit Price"
+        },
+        "amount": {
+          "description": "Line total price.",
+          "minimum": 0.0,
+          "title": "Amount",
+          "type": "number"
+        }
+      },
+      "required": [
+        "description",
+        "amount"
+      ],
+      "title": "LineItem",
+      "type": "object"
+    },
+    "OCRSummaryStats": {
+      "description": "Summary statistics from the OCR recognition step.",
+      "properties": {
+        "line_count": {
+          "minimum": 0,
+          "title": "Line Count",
+          "type": "integer"
+        },
+        "mean_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Mean Confidence",
+          "type": "number"
+        },
+        "min_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Confidence",
+          "type": "number"
+        },
+        "std_confidence": {
+          "minimum": 0.0,
+          "title": "Std Confidence",
+          "type": "number"
+        },
+        "low_conf_line_ratio": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Low Conf Line Ratio",
+          "type": "number"
+        },
+        "raw_lines": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Raw Lines",
+          "type": "array"
+        }
+      },
+      "required": [
+        "line_count",
+        "mean_confidence",
+        "min_confidence",
+        "std_confidence",
+        "low_conf_line_ratio"
+      ],
+      "title": "OCRSummaryStats",
+      "type": "object"
+    },
+    "PreprocessTelemetry": {
+      "description": "Image-quality and geometry measurements collected during preprocessing.",
+      "properties": {
+        "skew_angle_deg": {
+          "description": "Estimated document skew angle in degrees.",
+          "title": "Skew Angle Deg",
+          "type": "number"
+        },
+        "blur_laplacian_var": {
+          "description": "Variance of Laplacian sharpness.",
+          "minimum": 0.0,
+          "title": "Blur Laplacian Var",
+          "type": "number"
+        },
+        "contrast_ratio": {
+          "description": "Foreground-to-background contrast.",
+          "minimum": 0.0,
+          "title": "Contrast Ratio",
+          "type": "number"
+        },
+        "foreground_density": {
+          "description": "Ink pixel ratio.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Foreground Density",
+          "type": "number"
+        },
+        "noise_estimate": {
+          "description": "High-frequency residual noise score.",
+          "minimum": 0.0,
+          "title": "Noise Estimate",
+          "type": "number"
+        },
+        "original_size": {
+          "description": "(width, height) in pixels.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Original Size",
+          "type": "array"
+        },
+        "processed_size": {
+          "description": "(width, height) in pixels.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Processed Size",
+          "type": "array"
+        }
+      },
+      "required": [
+        "skew_angle_deg",
+        "blur_laplacian_var",
+        "contrast_ratio",
+        "foreground_density",
+        "noise_estimate",
+        "original_size",
+        "processed_size"
+      ],
+      "title": "PreprocessTelemetry",
+      "type": "object"
+    },
+    "TimingMetrics": {
+      "description": "Per-stage CPU execution latency in milliseconds.",
+      "properties": {
+        "preprocess_ms": {
+          "minimum": 0.0,
+          "title": "Preprocess Ms",
+          "type": "number"
+        },
+        "ocr_ms": {
+          "minimum": 0.0,
+          "title": "Ocr Ms",
+          "type": "number"
+        },
+        "parse_ms": {
+          "minimum": 0.0,
+          "title": "Parse Ms",
+          "type": "number"
+        },
+        "triage_ms": {
+          "minimum": 0.0,
+          "title": "Triage Ms",
+          "type": "number"
+        },
+        "total_ms": {
+          "minimum": 0.0,
+          "title": "Total Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "preprocess_ms",
+        "ocr_ms",
+        "parse_ms",
+        "triage_ms",
+        "total_ms"
+      ],
+      "title": "TimingMetrics",
+      "type": "object"
+    },
+    "TriageDecision": {
+      "description": "Confidence routing output used to decide whether human review is required.",
+      "properties": {
+        "status": {
+          "enum": [
+            "AUTO_APPROVE",
+            "REVIEW_SUGGESTED",
+            "HUMAN_REVIEW_REQUIRED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "confidence_score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence Score",
+          "type": "number"
+        },
+        "router_source": {
+          "enum": [
+            "sklearn_classifier",
+            "heuristic_fallback"
+          ],
+          "title": "Router Source",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "confidence_score",
+        "router_source"
+      ],
+      "title": "TriageDecision",
+      "type": "object"
+    }
+  },
+  "description": "Top-level validated JSON output for one processed receipt image.",
+  "properties": {
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_file": {
+      "title": "Source File",
+      "type": "string"
+    },
+    "ocr_backend": {
+      "title": "Ocr Backend",
+      "type": "string"
+    },
+    "preprocessing_applied": {
+      "title": "Preprocessing Applied",
+      "type": "boolean"
+    },
+    "extracted": {
+      "$ref": "#/$defs/ExtractedReceipt"
+    },
+    "triage": {
+      "$ref": "#/$defs/TriageDecision"
+    },
+    "telemetry": {
+      "$ref": "#/$defs/PreprocessTelemetry"
+    },
+    "ocr_stats": {
+      "$ref": "#/$defs/OCRSummaryStats"
+    },
+    "timing_ms": {
+      "$ref": "#/$defs/TimingMetrics"
+    }
+  },
+  "required": [
+    "source_file",
+    "ocr_backend",
+    "preprocessing_applied",
+    "extracted",
+    "triage",
+    "telemetry",
+    "ocr_stats",
+    "timing_ms"
+  ],
+  "title": "ReceiptGuardOutput",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
